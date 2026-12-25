@@ -11,6 +11,7 @@ interface ClientConfig {
   logoUrl: string;
   banners: [string, string, string];
   slideIntervalSeconds: number;
+  playlistUrl: string;
   active: boolean;
   updatedAt?: string;
 }
@@ -24,6 +25,7 @@ const EMPTY_CLIENT: ClientConfig = {
   logoUrl: "",
   banners: ["", "", ""],
   slideIntervalSeconds: 5,
+  playlistUrl: "http://ryzeenm3u.xyz:80/get.php?username=866414&password=837676&type=m3u_plus&output=mpegts",
   active: true,
 };
 
@@ -333,6 +335,17 @@ export default function AdminPanelPage() {
                   </div>
                 </div>
               ))}
+            </div>
+
+            {/* URL da Lista M3U / IPTV */}
+            <div className="border-t border-zinc-800 pt-4 space-y-2">
+              <h3 className="font-semibold text-sm">Lista de Canais / M3U (URL)</h3>
+              <input
+                value={selected.playlistUrl || ""}
+                onChange={(e) => setSelected({ ...selected, playlistUrl: e.target.value })}
+                placeholder="http://servidor:80/get.php?username=...&password=...&type=m3u_plus&output=mpegts"
+                className="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-sm font-mono"
+              />
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-4 border-t border-zinc-800 pt-4">

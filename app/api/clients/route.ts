@@ -33,6 +33,7 @@ export async function POST(req: NextRequest) {
         String(body.banners?.[2] || "").trim(),
       ],
       slideIntervalSeconds: Math.max(1, Number(body.slideIntervalSeconds) || 5),
+      playlistUrl: String(body.playlistUrl || "").trim(),
       active: body.active !== false,
       updatedAt: new Date().toISOString(),
     };

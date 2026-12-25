@@ -8,9 +8,12 @@ CREATE TABLE IF NOT EXISTS boxflix_clients (
   logo_url TEXT DEFAULT '',
   banners JSONB NOT NULL DEFAULT '["","",""]'::jsonb,
   slide_interval_seconds INTEGER NOT NULL DEFAULT 5,
+  playlist_url TEXT DEFAULT '',
   active BOOLEAN NOT NULL DEFAULT true,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+ALTER TABLE boxflix_clients ADD COLUMN IF NOT EXISTS playlist_url TEXT DEFAULT '';
 
 ALTER TABLE boxflix_clients ENABLE ROW LEVEL SECURITY;
 
