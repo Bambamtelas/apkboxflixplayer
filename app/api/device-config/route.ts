@@ -10,7 +10,7 @@ function resolveUrl(origin: string, url: string): string {
 export async function GET(req: NextRequest) {
   const mac = req.nextUrl.searchParams.get("mac") || "";
   const origin = req.nextUrl.origin;
-  const client = findClientByMac(mac);
+  const client = await findClientByMac(mac);
 
   if (!client) {
     return NextResponse.json({

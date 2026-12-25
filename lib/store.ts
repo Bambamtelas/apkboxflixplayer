@@ -18,55 +18,142 @@ export interface StoreData {
   clients: ClientConfig[];
 }
 
+const SUPABASE_URL =
+  process.env.NEXT_PUBLIC_SUPABASE_URL || "https://gjgbzyuzapeyukaxiwak.supabase.co";
+const SUPABASE_KEY =
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+  "sb_publishable_sNqDBPiihEPDvLsxowqTPA_0mg9alHt";
+
 const DATA_DIR = path.join(process.cwd(), "data");
 const STORE_FILE = path.join(DATA_DIR, "store.json");
-
-const DEFAULT_STORE: StoreData = {
-  clients: [
-    {
-      id: "default-client",
-      name: "Cliente Padrão (Demo)",
-      code: "BOXFLIX01",
-      macs: ["00:11:22:33:44:55"],
-      showLogo: true,
-      logoUrl: "",
-      banners: ["", "", ""],
-      slideIntervalSeconds: 5,
-      active: true,
-      updatedAt: new Date().toISOString(),
-    },
-  ],
-};
 
 export function normalizeMac(mac: string): string {
   return mac.trim().toUpperCase().replace(/-/g, ":");
 }
 
-export function readStore(): StoreData {
+function supabaseHeaders() {
+  return {
+    apikey: SUPABASE_KEY,
+    Authorization: `Bearer ${SUPABASE_KEY}`,
+    "Content-Type": "application/json",
+    Prefer: "return=representation",
+  };
+}
+
+function mapRowToClient(row: Record<string, unknown>): ClientConfig {
+  const bannersRaw = Array.isArray(row.banners) ? row.banners : ["", "", ""];
+  return {
+    id: String(row.id || ""),
+    name: String(row.name || ""),
+    code: String(row.code || ""),
+    macs: Array.isArray(row.macs) ? row.macs.map(String) : [],
+    showLogo: row.show_logo !== false,
+    logoUrl: String(row.logo_url || ""),
+    banners: [
+      String(bannersRaw[0] || ""),
+      String(bannersRaw[1] || ""),
+      String(bannersRaw[2] || ""),
+    ],
+    slideIntervalSeconds: Number(row.slide_interval_seconds) || 5,
+    active: row.active !== false,
+    updatedAt: String(row.updated_at || new Date().toISOString()),
+  };
+}
+
+function readLocalStore(): StoreData {
   try {
-    if (!fs.existsSync(STORE_FILE)) {
-      fs.mkdirSync(DATA_DIR, { recursive: true });
-      fs.writeFileSync(STORE_FILE, JSON.stringify(DEFAULT_STORE, null, 2), "utf-8");
-      return DEFAULT_STORE;
-    }
-    const raw = fs.readFileSync(STORE_FILE, "utf-8");
-    const parsed = JSON.parse(raw) as StoreData;
-    return parsed.clients ? parsed : DEFAULT_STORE;
+    if (!fs.existsSync(STORE_FILE)) return { clients: [] };
+    return JSON.parse(fs.readFileSync(STORE_FILE, "utf-8")) as StoreData;
   } catch {
-    return DEFAULT_STORE;
+    return { clients: [] };
   }
 }
 
-export function writeStore(data: StoreData): void {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
-  fs.writeFileSync(STORE_FILE, JSON.stringify(data, null, 2), "utf-8");
+function writeLocalStore(data: StoreData): void {
+  try {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    fs.writeFileSync(STORE_FILE, JSON.stringify(data, null, 2), "utf-8");
+  } catch {
+    // ignore in read-only environments
+  }
 }
 
-export function findClientByMac(mac: string): ClientConfig | undefined {
+export async function getAllClients(): Promise<ClientConfig[]> {
+  try {
+    const res = await fetch(
+      `${SUPABASE_URL}/rest/v1/boxflix_clients?select=*&order=updated_at.desc`,
+      { headers: supabaseHeaders(), cache: "no-store" }
+    );
+    if (res.ok) {
+      const rows = (await res.json()) as Record<string, unknown>[];
+      return rows.map(mapRowToClient);
+    }
+  } catch {
+    // fallback to local
+  }
+  return readLocalStore().clients;
+}
+
+export async function upsertClient(client: ClientConfig): Promise<ClientConfig> {
+  try {
+    const res = await fetch(
+      `${SUPABASE_URL}/rest/v1/boxflix_clients?on_conflict=id`,
+      {
+        method: "POST",
+        headers: {
+          ...supabaseHeaders(),
+          Prefer: "resolution=merge-duplicates,return=representation",
+        },
+        body: JSON.stringify({
+          id: client.id,
+          name: client.name,
+          code: client.code,
+          macs: client.macs,
+          show_logo: client.showLogo,
+          logo_url: client.logoUrl,
+          banners: client.banners,
+          slide_interval_seconds: client.slideIntervalSeconds,
+          active: client.active,
+          updated_at: client.updatedAt,
+        }),
+      }
+    );
+    if (res.ok) {
+      const rows = (await res.json()) as Record<string, unknown>[];
+      if (rows[0]) return mapRowToClient(rows[0]);
+    }
+  } catch {
+    // fallback to local
+  }
+  const store = readLocalStore();
+  const idx = store.clients.findIndex((c) => c.id === client.id);
+  if (idx >= 0) store.clients[idx] = client;
+  else store.clients.unshift(client);
+  writeLocalStore(store);
+  return client;
+}
+
+export async function deleteClientById(id: string): Promise<void> {
+  try {
+    await fetch(
+      `${SUPABASE_URL}/rest/v1/boxflix_clients?id=eq.${encodeURIComponent(id)}`,
+      { method: "DELETE", headers: supabaseHeaders() }
+    );
+  } catch {
+    // fallback
+  }
+  const store = readLocalStore();
+  store.clients = store.clients.filter((c) => c.id !== id);
+  writeLocalStore(store);
+}
+
+export async function findClientByMac(
+  mac: string
+): Promise<ClientConfig | undefined> {
   const target = normalizeMac(mac);
   if (!target) return undefined;
-  const store = readStore();
-  return store.clients.find(
+  const clients = await getAllClients();
+  return clients.find(
     (c) => c.active && c.macs.some((m) => normalizeMac(m) === target)
   );
 }

@@ -1,16 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ClientConfig, normalizeMac, readStore, writeStore } from "@/lib/store";
+import {
+  ClientConfig,
+  deleteClientById,
+  getAllClients,
+  normalizeMac,
+  upsertClient,
+} from "@/lib/store";
 
 export async function GET() {
-  const store = readStore();
-  return NextResponse.json(store.clients);
+  const clients = await getAllClients();
+  return NextResponse.json(clients);
 }
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const store = readStore();
-
     const id = body.id || `client-${Date.now()}`;
     const macs: string[] = Array.isArray(body.macs)
       ? body.macs.map((m: string) => normalizeMac(m)).filter(Boolean)
@@ -33,15 +37,8 @@ export async function POST(req: NextRequest) {
       updatedAt: new Date().toISOString(),
     };
 
-    const idx = store.clients.findIndex((c) => c.id === id);
-    if (idx >= 0) {
-      store.clients[idx] = client;
-    } else {
-      store.clients.unshift(client);
-    }
-
-    writeStore(store);
-    return NextResponse.json(client);
+    const saved = await upsertClient(client);
+    return NextResponse.json(saved);
   } catch (err) {
     return NextResponse.json(
       { error: "Erro ao salvar cliente", details: String(err) },
@@ -55,8 +52,6 @@ export async function DELETE(req: NextRequest) {
   if (!id) {
     return NextResponse.json({ error: "ID obrigatório" }, { status: 400 });
   }
-  const store = readStore();
-  store.clients = store.clients.filter((c) => c.id !== id);
-  writeStore(store);
+  await deleteClientById(id);
   return NextResponse.json({ ok: true });
 }
