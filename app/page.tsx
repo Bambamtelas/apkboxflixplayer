@@ -1,69 +1,370 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import { useEffect, useState } from "react";
+
+interface ClientConfig {
+  id: string;
+  name: string;
+  code: string;
+  macs: string[];
+  showLogo: boolean;
+  logoUrl: string;
+  banners: [string, string, string];
+  slideIntervalSeconds: number;
+  active: boolean;
+  updatedAt?: string;
+}
+
+const EMPTY_CLIENT: ClientConfig = {
+  id: "",
+  name: "",
+  code: "",
+  macs: [],
+  showLogo: true,
+  logoUrl: "",
+  banners: ["", "", ""],
+  slideIntervalSeconds: 5,
+  active: true,
+};
+
+export default function AdminPanelPage() {
+  const [clients, setClients] = useState<ClientConfig[]>([]);
+  const [selected, setSelected] = useState<ClientConfig>(EMPTY_CLIENT);
+  const [macInput, setMacInput] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+
+  const loadClients = async () => {
+    const res = await fetch("/api/clients");
+    const data = await res.json();
+    setClients(data);
+    if (data.length > 0 && !selected.id) {
+      setSelected(data[0]);
+    }
+  };
+
+  useEffect(() => {
+    loadClients();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handleUpload = async (file: File, onSuccess: (url: string) => void) => {
+    const form = new FormData();
+    form.append("file", file);
+    const res = await fetch("/api/upload", { method: "POST", body: form });
+    const data = await res.json();
+    if (data.url) {
+      onSuccess(data.url);
+      setMessage("Imagem enviada com sucesso!");
+    } else {
+      setMessage("Erro ao enviar imagem.");
+    }
+  };
+
+  const handleSave = async () => {
+    setSaving(true);
+    setMessage(null);
+    try {
+      const res = await fetch("/api/clients", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(selected),
+      });
+      const saved = await res.json();
+      await loadClients();
+      setSelected(saved);
+      setMessage("Configuração salva com sucesso!");
+    } catch {
+      setMessage("Erro ao salvar configuração.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!id) return;
+    await fetch(`/api/clients?id=${encodeURIComponent(id)}`, { method: "DELETE" });
+    setSelected(EMPTY_CLIENT);
+    await loadClients();
+    setMessage("Cliente removido.");
+  };
+
+  const addMac = () => {
+    const clean = macInput.trim().toUpperCase().replace(/-/g, ":");
+    if (!clean) return;
+    if (!selected.macs.includes(clean)) {
+      setSelected({ ...selected, macs: [...selected.macs, clean] });
+    }
+    setMacInput("");
+  };
+
+  const removeMac = (mac: string) => {
+    setSelected({ ...selected, macs: selected.macs.filter((m) => m !== mac) });
+  };
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+    <div className="min-h-screen bg-zinc-950 text-zinc-100 p-6">
+      <div className="max-w-6xl mx-auto space-y-6">
+        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-800 pb-4">
+          <div>
+            <h1 className="text-2xl font-bold text-white">
+              Box Flix Player — Painel de Clientes & Dispositivos
+            </h1>
+            <p className="text-sm text-zinc-400">
+              Gerencie logomarca, 3 banners e tempo do slide por Cliente e MAC da TV/Box.
+            </p>
+          </div>
+          <button
+            onClick={() => {
+              setSelected({ ...EMPTY_CLIENT, id: "" });
+              setMessage(null);
+            }}
+            className="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white font-semibold text-sm transition"
           >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+            + Novo Cliente
+          </button>
+        </header>
+
+        {message && (
+          <div className="px-4 py-2.5 rounded-lg bg-zinc-900 border border-zinc-700 text-sm text-emerald-400">
+            {message}
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Lista de Clientes */}
+          <aside className="bg-zinc-900/70 border border-zinc-800 rounded-xl p-4 space-y-3">
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-zinc-400">
+              Clientes ({clients.length})
+            </h2>
+            <div className="space-y-2">
+              {clients.map((c) => (
+                <button
+                  key={c.id}
+                  onClick={() => setSelected(c)}
+                  className={`w-full text-left p-3 rounded-lg border transition ${
+                    selected.id === c.id
+                      ? "bg-red-600/20 border-red-500 text-white"
+                      : "bg-zinc-900 border-zinc-800 text-zinc-300 hover:border-zinc-700"
+                  }`}
+                >
+                  <div className="font-semibold flex items-center justify-between">
+                    <span>{c.name}</span>
+                    <span className="text-xs px-2 py-0.5 rounded bg-zinc-800 text-zinc-300">
+                      {c.macs.length} MAC(s)
+                    </span>
+                  </div>
+                  <div className="text-xs text-zinc-400 mt-1">
+                    Código: {c.code || "—"} • Slide: {c.slideIntervalSeconds}s
+                  </div>
+                </button>
+              ))}
+            </div>
+          </aside>
+
+          {/* Editor do Cliente */}
+          <main className="lg:col-span-2 bg-zinc-900/70 border border-zinc-800 rounded-xl p-6 space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs text-zinc-400 mb-1">Nome do Cliente</label>
+                <input
+                  value={selected.name}
+                  onChange={(e) => setSelected({ ...selected, name: e.target.value })}
+                  placeholder="Ex: Cliente João Silva"
+                  className="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-zinc-400 mb-1">Código / Login</label>
+                <input
+                  value={selected.code}
+                  onChange={(e) => setSelected({ ...selected, code: e.target.value })}
+                  placeholder="Ex: JOAO01"
+                  className="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-sm"
+                />
+              </div>
+            </div>
+
+            {/* MACs */}
+            <div className="space-y-2">
+              <label className="block text-xs text-zinc-400">
+                MACs dos Dispositivos (TV / TV Box / Celular)
+              </label>
+              <div className="flex gap-2">
+                <input
+                  value={macInput}
+                  onChange={(e) => setMacInput(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && addMac()}
+                  placeholder="AA:BB:CC:DD:EE:FF"
+                  className="flex-1 px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-sm font-mono"
+                />
+                <button
+                  type="button"
+                  onClick={addMac}
+                  className="px-4 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-sm font-medium"
+                >
+                  Adicionar MAC
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-2 pt-1">
+                {selected.macs.map((mac) => (
+                  <span
+                    key={mac}
+                    className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-800 text-xs font-mono"
+                  >
+                    {mac}
+                    <button
+                      type="button"
+                      onClick={() => removeMac(mac)}
+                      className="text-red-400 hover:text-red-300 font-bold"
+                    >
+                      ×
+                    </button>
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            {/* Logomarca */}
+            <div className="border-t border-zinc-800 pt-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="font-semibold text-sm">Logomarca do Menu Lateral</h3>
+                <label className="inline-flex items-center gap-2 text-xs cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={selected.showLogo}
+                    onChange={(e) => setSelected({ ...selected, showLogo: e.target.checked })}
+                  />
+                  Exibir logomarca no app
+                </label>
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <input
+                  value={selected.logoUrl}
+                  onChange={(e) => setSelected({ ...selected, logoUrl: e.target.value })}
+                  placeholder="URL da logo PNG ou envie abaixo"
+                  className="flex-1 min-w-[220px] px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-sm"
+                />
+                <label className="px-3 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-medium cursor-pointer">
+                  Enviar PNG
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) handleUpload(f, (url) => setSelected({ ...selected, logoUrl: url }));
+                    }}
+                  />
+                </label>
+                {selected.logoUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setSelected({ ...selected, logoUrl: "" })}
+                    className="px-3 py-2 rounded-lg bg-zinc-800 hover:bg-red-900/50 text-xs text-red-400"
+                  >
+                    Remover
+                  </button>
+                )}
+              </div>
+              {selected.logoUrl && (
+                <img
+                  src={selected.logoUrl}
+                  alt="Preview Logo"
+                  className="h-14 object-contain bg-zinc-950 p-2 rounded border border-zinc-800"
+                />
+              )}
+            </div>
+
+            {/* 3 Banners + Tempo */}
+            <div className="border-t border-zinc-800 pt-4 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <h3 className="font-semibold text-sm">3 Banners do Slide (Tela Inicial)</h3>
+                <div className="flex items-center gap-2">
+                  <label className="text-xs text-zinc-400">Tempo entre slides (segundos):</label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={3600}
+                    value={selected.slideIntervalSeconds}
+                    onChange={(e) =>
+                      setSelected({
+                        ...selected,
+                        slideIntervalSeconds: Math.max(1, Number(e.target.value) || 5),
+                      })
+                    }
+                    className="w-20 px-2 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-sm text-center"
+                  />
+                </div>
+              </div>
+
+              {[0, 1, 2].map((idx) => (
+                <div key={idx} className="space-y-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs text-zinc-400 w-16">Banner {idx + 1}:</span>
+                    <input
+                      value={selected.banners[idx]}
+                      onChange={(e) => {
+                        const next = [...selected.banners] as [string, string, string];
+                        next[idx] = e.target.value;
+                        setSelected({ ...selected, banners: next });
+                      }}
+                      placeholder={`URL do Banner ${idx + 1}`}
+                      className="flex-1 min-w-[200px] px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-sm"
+                    />
+                    <label className="px-3 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-medium cursor-pointer">
+                      Enviar Imagem
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          if (f) {
+                            handleUpload(f, (url) => {
+                              const next = [...selected.banners] as [string, string, string];
+                              next[idx] = url;
+                              setSelected({ ...selected, banners: next });
+                            });
+                          }
+                        }}
+                      />
+                    </label>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-4 border-t border-zinc-800 pt-4">
+              <div className="text-xs text-zinc-400">
+                Endpoint da TV/Box:{" "}
+                <code className="text-zinc-200">
+                  /api/device-config?mac={selected.macs[0] || "SEU_MAC"}
+                </code>
+              </div>
+              <div className="flex gap-2">
+                {selected.id && (
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(selected.id)}
+                    className="px-4 py-2 rounded-lg bg-zinc-800 hover:bg-red-900/60 text-red-400 text-sm font-medium"
+                  >
+                    Excluir
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={handleSave}
+                  disabled={saving}
+                  className="px-5 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white text-sm font-semibold disabled:opacity-50"
+                >
+                  {saving ? "Salvando..." : "Salvar Configurações"}
+                </button>
+              </div>
+            </div>
+          </main>
         </div>
-      </main>
+      </div>
     </div>
   );
 }
