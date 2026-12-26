@@ -8,15 +8,9 @@ interface CachedMatches {
 let cache: CachedMatches | null = null;
 const CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutos para economizar o limite de 100 req/dia
 
-const PRIORITY_LEAGUES = [
-  "brasileir",
-  "copa do brasil",
-  "libertadores",
-  "sul-americana",
-  "champions league",
-  "premier league",
-  "la liga",
-];
+// IDs oficiais da API-Football: Brasileirão (71), Copa do Brasil (73), Libertadores (13),
+// Sul-Americana (11), Champions League (2), Premier League ENG (39), La Liga (140), Serie A ITA (135), Bundesliga (78), Ligue 1 (61)
+const PRIORITY_LEAGUE_IDS = [71, 73, 13, 11, 2, 39, 140, 135, 78, 61];
 
 export async function GET() {
   const apiKey = process.env.API_FOOTBALL_KEY;
@@ -52,6 +46,12 @@ export async function GET() {
     const rawList = Array.isArray(json?.response) ? json.response : [];
 
     const mapped = rawList
+      .filter((item: Record<string, unknown>) => {
+        const fixture = (item.fixture || {}) as Record<string, unknown>;
+        const status = (fixture.status || {}) as Record<string, unknown>;
+        const shortStatus = String(status.short || "NS");
+        return !["FT", "AET", "PEN", "CANC", "ABD", "AWD", "WO"].includes(shortStatus);
+      })
       .map((item: Record<string, unknown>) => {
         const fixture = (item.fixture || {}) as Record<string, unknown>;
         const league = (item.league || {}) as Record<string, unknown>;
@@ -59,10 +59,14 @@ export async function GET() {
         const goals = (item.goals || {}) as Record<string, unknown>;
         const status = (fixture.status || {}) as Record<string, unknown>;
 
-        const leagueName = String(league.name || "");
-        const priorityIdx = PRIORITY_LEAGUES.findIndex((p) =>
-          leagueName.toLowerCase().includes(p)
-        );
+        const leagueId = Number(league.id || 0);
+        const rawLeagueName = String(league.name || "");
+        const country = String(league.country || "");
+        const leagueName =
+          country && !rawLeagueName.toLowerCase().includes(country.toLowerCase())
+            ? `${rawLeagueName} (${country})`
+            : rawLeagueName;
+        const priorityIdx = PRIORITY_LEAGUE_IDS.indexOf(leagueId);
         const dateStr = String(fixture.date || "");
         const time = dateStr.length >= 16 ? dateStr.substring(11, 16) : "--:--";
         const shortStatus = String(status.short || "NS");
@@ -70,13 +74,14 @@ export async function GET() {
 
         return {
           id: String(fixture.id || ""),
+          leagueId,
           league: leagueName,
           homeName: String(teams.home?.name || ""),
           awayName: String(teams.away?.name || ""),
           homeLogo: String(teams.home?.logo || ""),
           awayLogo: String(teams.away?.logo || ""),
           time,
-          status: isLive ? "AO VIVO" : shortStatus === "FT" ? "ENCERRADO" : time,
+          status: isLive ? "AO VIVO" : time,
           isLive,
           homeScore: goals.home ?? null,
           awayScore: goals.away ?? null,
