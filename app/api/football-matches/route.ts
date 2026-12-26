@@ -8,9 +8,10 @@ interface CachedMatches {
 let cache: CachedMatches | null = null;
 const CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutos para economizar o limite de 100 req/dia
 
-// IDs oficiais da API-Football: Brasileirão (71), Copa do Brasil (73), Libertadores (13),
-// Sul-Americana (11), Champions League (2), Premier League ENG (39), La Liga (140), Serie A ITA (135), Bundesliga (78), Ligue 1 (61)
-const PRIORITY_LEAGUE_IDS = [71, 73, 13, 11, 2, 39, 140, 135, 78, 61];
+// Somente as 7 competições autorizadas (IDs oficiais da API-Football):
+// Brasileirão Série A (71), Copa do Brasil (73), Libertadores (13),
+// Sul-Americana (11), UEFA Champions League (2), Premier League ENG (39), La Liga (140)
+const PRIORITY_LEAGUE_IDS = [71, 73, 13, 11, 2, 39, 140];
 
 export async function GET() {
   const apiKey = process.env.API_FOOTBALL_KEY;
@@ -48,9 +49,14 @@ export async function GET() {
     const mapped = rawList
       .filter((item: Record<string, unknown>) => {
         const fixture = (item.fixture || {}) as Record<string, unknown>;
+        const league = (item.league || {}) as Record<string, unknown>;
         const status = (fixture.status || {}) as Record<string, unknown>;
         const shortStatus = String(status.short || "NS");
-        return !["FT", "AET", "PEN", "CANC", "ABD", "AWD", "WO"].includes(shortStatus);
+        const leagueId = Number(league.id || 0);
+        return (
+          PRIORITY_LEAGUE_IDS.includes(leagueId) &&
+          !["FT", "AET", "PEN", "CANC", "ABD", "AWD", "WO"].includes(shortStatus)
+        );
       })
       .map((item: Record<string, unknown>) => {
         const fixture = (item.fixture || {}) as Record<string, unknown>;
