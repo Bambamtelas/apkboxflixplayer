@@ -152,9 +152,7 @@ export default function AdminPanelPage() {
           className="w-full max-w-sm bg-zinc-900 border border-zinc-800 rounded-2xl p-6 space-y-4 shadow-2xl"
         >
           <div className="flex flex-col items-center gap-2 pb-2">
-            <div className="px-4 py-2 rounded-xl bg-red-600/15 border border-red-600/40 text-red-500 font-extrabold tracking-wider text-lg">
-              BOX FLIX PLAYER
-            </div>
+            <img src="/logo-boxflix.png" alt="Box Flix Player" className="h-14 w-auto object-contain" />
             <p className="text-xs text-zinc-400">Acesso Administrativo</p>
           </div>
           <div className="space-y-2">
@@ -193,9 +191,7 @@ export default function AdminPanelPage() {
     <div className="min-h-screen bg-zinc-950 text-zinc-100 p-6">
       <div className="max-w-6xl mx-auto mb-6 flex items-center justify-between border-b border-zinc-800 pb-4">
         <div className="flex items-center gap-3">
-          <div className="px-3 py-1.5 rounded-lg bg-red-600/15 border border-red-600/40 text-red-500 font-extrabold tracking-wider text-base">
-            BOX FLIX PLAYER
-          </div>
+          <img src="/logo-boxflix.png" alt="Box Flix Player" className="h-10 w-auto object-contain" />
           <span className="text-xs text-zinc-400">Painel Administrativo</span>
         </div>
         <button
