@@ -444,6 +444,21 @@ export default function AdminPanelPage() {
               ))}
             </div>
 
+            {/* Imagem de Fundo do Aplicativo */}
+            <div className="border-t border-zinc-800 pt-4 space-y-2">
+              <h3 className="font-semibold text-sm">
+                Imagem de Fundo do Aplicativo{" "}
+                <span className="text-xs font-normal text-zinc-400">(Recomendado: 1920 x 1080 px, Full HD 16:9)</span>
+              </h3>
+              <input
+                type="text"
+                placeholder="URL da imagem de fundo (opcional)"
+                value={(selected as { backgroundUrl?: string }).backgroundUrl || ""}
+                onChange={(e) => setSelected({ ...selected, backgroundUrl: e.target.value } as ClientConfig)}
+                className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-sm"
+              />
+            </div>
+
             {/* URL da Lista M3U / IPTV */}
             <div className="border-t border-zinc-800 pt-4 space-y-2">
               <h3 className="font-semibold text-sm">Lista de Canais / M3U (URL)</h3>
