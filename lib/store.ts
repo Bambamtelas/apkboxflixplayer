@@ -11,6 +11,7 @@ export interface ClientConfig {
   banners: [string, string, string];
   slideIntervalSeconds: number;
   playlistUrl: string;
+  backgroundUrl?: string;
   active: boolean;
   updatedAt: string;
 }
@@ -57,6 +58,7 @@ function mapRowToClient(row: Record<string, unknown>): ClientConfig {
     ],
     slideIntervalSeconds: Number(row.slide_interval_seconds) || 5,
     playlistUrl: String(row.playlist_url || ""),
+    backgroundUrl: String(row.background_url || ""),
     active: row.active !== false,
     updatedAt: String(row.updated_at || new Date().toISOString()),
   };
@@ -116,6 +118,7 @@ export async function upsertClient(client: ClientConfig): Promise<ClientConfig> 
           banners: client.banners,
           slide_interval_seconds: client.slideIntervalSeconds,
           playlist_url: client.playlistUrl,
+          background_url: client.backgroundUrl || "",
           active: client.active,
           updated_at: client.updatedAt,
         }),
