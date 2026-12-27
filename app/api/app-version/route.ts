@@ -11,7 +11,8 @@ export async function GET() {
   try {
     const versionFile = path.join(process.cwd(), "public", "downloads", "version.json");
     if (fs.existsSync(versionFile)) {
-      const parsed = JSON.parse(fs.readFileSync(versionFile, "utf-8"));
+      const raw = fs.readFileSync(versionFile, "utf-8").replace(/^\uFEFF/, "");
+      const parsed = JSON.parse(raw);
       if (typeof parsed.latestVersionCode === "number") latestVersionCode = parsed.latestVersionCode;
       if (typeof parsed.latestVersionName === "string") latestVersionName = parsed.latestVersionName;
       if (typeof parsed.mandatory === "boolean") mandatory = parsed.mandatory;
