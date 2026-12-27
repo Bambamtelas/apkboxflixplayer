@@ -34,6 +34,7 @@ export async function POST(req: NextRequest) {
       ],
       slideIntervalSeconds: Math.max(1, Number(body.slideIntervalSeconds) || 5),
       playlistUrl: String(body.playlistUrl || "").trim(),
+      backgroundUrl: String(body.backgroundUrl || "").trim(),
       active: body.active !== false,
       updatedAt: new Date().toISOString(),
     };
