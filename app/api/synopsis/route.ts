@@ -54,6 +54,7 @@ export async function GET(req: NextRequest) {
       configured: true,
       synopsis: typeof first?.overview === "string" && first.overview.trim() ? first.overview.trim() : null,
       rating: typeof first?.vote_average === "number" ? first.vote_average : null,
+      posterUrl: typeof first?.poster_path === "string" && first.poster_path ? `https://image.tmdb.org/t/p/w342${first.poster_path}` : null,
     };
 
     cache.set(cacheKey, { data: payload, expiresAt: Date.now() + CACHE_TTL_MS });
