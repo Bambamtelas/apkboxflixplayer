@@ -35,6 +35,38 @@ export default function AdminPanelPage() {
   const [macInput, setMacInput] = useState("");
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [authenticated, setAuthenticated] = useState<boolean | null>(null);
+  const [loginUser, setLoginUser] = useState("");
+  const [loginPass, setLoginPass] = useState("");
+  const [loginError, setLoginError] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch("/api/auth")
+      .then((r) => r.json())
+      .then((d) => setAuthenticated(Boolean(d.authenticated)))
+      .catch(() => setAuthenticated(false));
+  }, []);
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoginError(null);
+    const res = await fetch("/api/auth", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username: loginUser, password: loginPass }),
+    });
+    const data = await res.json();
+    if (res.ok && data.ok) {
+      setAuthenticated(true);
+    } else {
+      setLoginError(data.error || "Falha ao entrar.");
+    }
+  };
+
+  const handleLogout = async () => {
+    await fetch("/api/auth", { method: "DELETE" });
+    setAuthenticated(false);
+  };
 
   const loadClients = async () => {
     const res = await fetch("/api/clients");
@@ -104,8 +136,76 @@ export default function AdminPanelPage() {
     setSelected({ ...selected, macs: selected.macs.filter((m) => m !== mac) });
   };
 
+  if (authenticated === null) {
+    return (
+      <div className="min-h-screen bg-zinc-950 text-white flex items-center justify-center">
+        <p className="text-zinc-400 text-sm">Carregando...</p>
+      </div>
+    );
+  }
+
+  if (!authenticated) {
+    return (
+      <div className="min-h-screen bg-zinc-950 text-white flex items-center justify-center p-4">
+        <form
+          onSubmit={handleLogin}
+          className="w-full max-w-sm bg-zinc-900 border border-zinc-800 rounded-2xl p-6 space-y-4 shadow-2xl"
+        >
+          <div className="flex flex-col items-center gap-2 pb-2">
+            <div className="px-4 py-2 rounded-xl bg-red-600/15 border border-red-600/40 text-red-500 font-extrabold tracking-wider text-lg">
+              BOX FLIX PLAYER
+            </div>
+            <p className="text-xs text-zinc-400">Acesso Administrativo</p>
+          </div>
+          <div className="space-y-2">
+            <label className="text-xs text-zinc-400">Usuário</label>
+            <input
+              type="text"
+              value={loginUser}
+              onChange={(e) => setLoginUser(e.target.value)}
+              className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-red-600"
+              required
+            />
+          </div>
+          <div className="space-y-2">
+            <label className="text-xs text-zinc-400">Senha</label>
+            <input
+              type="password"
+              value={loginPass}
+              onChange={(e) => setLoginPass(e.target.value)}
+              className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-red-600"
+              required
+            />
+          </div>
+          {loginError && <p className="text-xs text-red-400">{loginError}</p>}
+          <button
+            type="submit"
+            className="w-full bg-red-600 hover:bg-red-700 text-white font-semibold py-2.5 rounded-lg text-sm transition"
+          >
+            Entrar
+          </button>
+        </form>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100 p-6">
+      <div className="max-w-6xl mx-auto mb-6 flex items-center justify-between border-b border-zinc-800 pb-4">
+        <div className="flex items-center gap-3">
+          <div className="px-3 py-1.5 rounded-lg bg-red-600/15 border border-red-600/40 text-red-500 font-extrabold tracking-wider text-base">
+            BOX FLIX PLAYER
+          </div>
+          <span className="text-xs text-zinc-400">Painel Administrativo</span>
+        </div>
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="text-xs text-zinc-400 hover:text-white border border-zinc-800 px-3 py-1.5 rounded-lg"
+        >
+          Sair
+        </button>
+      </div>
       <div className="max-w-6xl mx-auto space-y-6">
         <header className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-800 pb-4">
           <div>
