@@ -230,7 +230,7 @@ export default function AdminPanelPage() {
             {/* Logomarca */}
             <div className="border-t border-zinc-800 pt-4 space-y-3">
               <div className="flex items-center justify-between">
-                <h3 className="font-semibold text-sm">Logomarca do Menu Lateral</h3>
+                <h3 className="font-semibold text-sm">Logomarca do Menu Lateral <span className="text-xs font-normal text-zinc-400">(Recomendado: 300 x 100 px, PNG)</span></h3>
                 <label className="inline-flex items-center gap-2 text-xs cursor-pointer">
                   <input
                     type="checkbox"
@@ -281,7 +281,7 @@ export default function AdminPanelPage() {
             {/* 3 Banners + Tempo */}
             <div className="border-t border-zinc-800 pt-4 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-4">
-                <h3 className="font-semibold text-sm">3 Banners do Slide (Tela Inicial)</h3>
+                <h3 className="font-semibold text-sm">3 Banners do Slide (Tela Inicial) <span className="text-xs font-normal text-zinc-400">(Recomendado: 1280 x 600 px)</span></h3>
                 <div className="flex items-center gap-2">
                   <label className="text-xs text-zinc-400">Tempo entre slides (segundos):</label>
                   <input
