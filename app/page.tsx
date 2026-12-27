@@ -331,6 +331,13 @@ export default function AdminPanelPage() {
             <div className="border-t border-zinc-800 pt-4 space-y-3">
               <div className="flex items-center justify-between">
                 <h3 className="font-semibold text-sm">Logomarca do Menu Lateral <span className="text-xs font-normal text-zinc-400">(Recomendado: 300 x 100 px, PNG)</span></h3>
+                <p className="text-xs text-zinc-400 mt-1">
+                  Dica: para não pesar o servidor, acesse{" "}
+                  <a href="https://pt-br.imgbb.com/" target="_blank" rel="noreferrer" className="text-red-400 underline">
+                    pt-br.imgbb.com
+                  </a>
+                  , faça seu cadastro, envie a logo e os banners e cole apenas a URL direta da imagem aqui.
+                </p>
                 <label className="inline-flex items-center gap-2 text-xs cursor-pointer">
                   <input
                     type="checkbox"
