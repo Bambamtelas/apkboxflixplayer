@@ -99,31 +99,40 @@ export async function getAllClients(): Promise<ClientConfig[]> {
 }
 
 export async function upsertClient(client: ClientConfig): Promise<ClientConfig> {
+  const payload: Record<string, unknown> = {
+    id: client.id,
+    name: client.name,
+    code: client.code,
+    macs: client.macs,
+    show_logo: client.showLogo,
+    logo_url: client.logoUrl,
+    banners: client.banners,
+    slide_interval_seconds: client.slideIntervalSeconds,
+    playlist_url: client.playlistUrl,
+    background_url: client.backgroundUrl || "",
+    active: client.active,
+    updated_at: client.updatedAt,
+  };
+
+  const postToSupabase = (body: Record<string, unknown>) =>
+    fetch(`${SUPABASE_URL}/rest/v1/boxflix_clients?on_conflict=id`, {
+      method: "POST",
+      headers: {
+        ...supabaseHeaders(),
+        Prefer: "resolution=merge-duplicates,return=representation",
+      },
+      body: JSON.stringify(body),
+    });
+
   try {
-    const res = await fetch(
-      `${SUPABASE_URL}/rest/v1/boxflix_clients?on_conflict=id`,
-      {
-        method: "POST",
-        headers: {
-          ...supabaseHeaders(),
-          Prefer: "resolution=merge-duplicates,return=representation",
-        },
-        body: JSON.stringify({
-          id: client.id,
-          name: client.name,
-          code: client.code,
-          macs: client.macs,
-          show_logo: client.showLogo,
-          logo_url: client.logoUrl,
-          banners: client.banners,
-          slide_interval_seconds: client.slideIntervalSeconds,
-          playlist_url: client.playlistUrl,
-          background_url: client.backgroundUrl || "",
-          active: client.active,
-          updated_at: client.updatedAt,
-        }),
+    let res = await postToSupabase(payload);
+    if (!res.ok && res.status === 400) {
+      const errText = await res.text();
+      if (errText.includes("background_url")) {
+        const { background_url: _removed, ...fallbackPayload } = payload;
+        res = await postToSupabase(fallbackPayload);
       }
-    );
+    }
     if (res.ok) {
       const rows = (await res.json()) as Record<string, unknown>[];
       if (rows[0]) return mapRowToClient(rows[0]);

@@ -104,6 +104,10 @@ export default function AdminPanelPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(selected),
       });
+      if (!res.ok) {
+        setMessage("Erro ao salvar configuração.");
+        return;
+      }
       const saved = await res.json();
       await loadClients();
       setSelected(saved);
