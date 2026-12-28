@@ -8,10 +8,21 @@ interface CachedMatches {
 let cache: CachedMatches | null = null;
 const CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutos para economizar o limite de 100 req/dia
 
-// Somente as 7 competições autorizadas (IDs oficiais da API-Football):
-// Brasileirão Série A (71), Copa do Brasil (73), Libertadores (13),
-// Sul-Americana (11), UEFA Champions League (2), Premier League ENG (39), La Liga (140)
-const PRIORITY_LEAGUE_IDS = [71, 73, 13, 11, 2, 39, 140];
+// Principais competições (1ª e 2ª divisões + copas, IDs oficiais da API-Football):
+const PRIORITY_LEAGUE_IDS = [
+  71, 72, 73,       // Brasil: Série A, Série B, Copa do Brasil
+  13, 11,           // CONMEBOL: Libertadores, Sul-Americana
+  2, 3, 848,        // UEFA: Champions, Europa, Conference
+  39, 40, 45, 48,   // Inglaterra: Premier League, Championship, FA Cup, EFL Cup
+  140, 141, 143,    // Espanha: La Liga, Segunda División, Copa del Rey
+  94, 95, 96,       // Portugal: Primeira Liga, Segunda Liga, Taça de Portugal
+  135, 136, 137,    // Itália: Serie A, Serie B, Coppa Italia
+  78, 79, 81,       // Alemanha: Bundesliga, 2. Bundesliga, DFB Pokal
+  61, 62, 66,       // França: Ligue 1, Ligue 2, Coupe de France
+  88, 89,           // Holanda: Eredivisie, Eerste Divisie
+  128, 129,         // Argentina: Liga Profesional, Primera Nacional
+  307, 253,         // Arábia Saudita Pro League, MLS
+];
 
 export async function GET() {
   const apiKey = process.env.API_FOOTBALL_KEY;
