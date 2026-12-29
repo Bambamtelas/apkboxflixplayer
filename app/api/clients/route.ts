@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getSessionFromRequest } from "@/app/api/auth/route";
 import {
   ClientConfig,
   deleteClientById,
@@ -7,8 +8,12 @@ import {
   upsertClient,
 } from "@/lib/store";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const session = getSessionFromRequest(req);
   const clients = await getAllClients();
+  if (session?.role === "reseller") {
+    return NextResponse.json(clients.filter((c) => c.ownerId === session.userId));
+  }
   return NextResponse.json(clients);
 }
 
@@ -20,6 +25,7 @@ export async function POST(req: NextRequest) {
       ? body.macs.map((m: string) => normalizeMac(m)).filter(Boolean)
       : [];
 
+    const session = getSessionFromRequest(req);
     const client: ClientConfig = {
       id,
       name: String(body.name || "Novo Cliente").trim(),
@@ -35,6 +41,7 @@ export async function POST(req: NextRequest) {
       slideIntervalSeconds: Math.max(1, Number(body.slideIntervalSeconds) || 5),
       playlistUrl: String(body.playlistUrl || "").trim(),
       backgroundUrl: String(body.backgroundUrl || "").trim(),
+      ownerId: session?.role === "reseller" ? session.userId : String(body.ownerId || ""),
       active: body.active !== false,
       updatedAt: new Date().toISOString(),
     };

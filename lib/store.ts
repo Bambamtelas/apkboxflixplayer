@@ -12,8 +12,18 @@ export interface ClientConfig {
   slideIntervalSeconds: number;
   playlistUrl: string;
   backgroundUrl?: string;
+  ownerId?: string;
   active: boolean;
   updatedAt: string;
+}
+
+export interface ResellerAccount {
+  id: string;
+  name: string;
+  email: string;
+  password?: string;
+  active: boolean;
+  createdAt: string;
 }
 
 export interface StoreData {
@@ -59,6 +69,7 @@ function mapRowToClient(row: Record<string, unknown>): ClientConfig {
     slideIntervalSeconds: Number(row.slide_interval_seconds) || 5,
     playlistUrl: String(row.playlist_url || ""),
     backgroundUrl: String(row.background_url || ""),
+    ownerId: String(row.owner_id || ""),
     active: row.active !== false,
     updatedAt: String(row.updated_at || new Date().toISOString()),
   };
@@ -110,6 +121,7 @@ export async function upsertClient(client: ClientConfig): Promise<ClientConfig> 
     slide_interval_seconds: client.slideIntervalSeconds,
     playlist_url: client.playlistUrl,
     background_url: client.backgroundUrl || "",
+    owner_id: client.ownerId || "",
     active: client.active,
     updated_at: client.updatedAt,
   };
@@ -128,8 +140,8 @@ export async function upsertClient(client: ClientConfig): Promise<ClientConfig> 
     let res = await postToSupabase(payload);
     if (!res.ok && res.status === 400) {
       const errText = await res.text();
-      if (errText.includes("background_url")) {
-        const { background_url: _removed, ...fallbackPayload } = payload;
+      if (errText.includes("background_url") || errText.includes("owner_id")) {
+        const { background_url: _b, owner_id: _o, ...fallbackPayload } = payload;
         res = await postToSupabase(fallbackPayload);
       }
     }
@@ -171,4 +183,87 @@ export async function findClientByMac(
   return clients.find(
     (c) => c.active && c.macs.some((m) => normalizeMac(m) === target)
   );
+}
+
+export async function getAllResellers(): Promise<ResellerAccount[]> {
+  try {
+    const res = await fetch(
+      `${SUPABASE_URL}/rest/v1/boxflix_resellers?select=id,name,email,active,created_at&order=created_at.desc`,
+      { headers: supabaseHeaders(), cache: "no-store" }
+    );
+    if (res.ok) {
+      const rows = (await res.json()) as Record<string, unknown>[];
+      return rows.map((r) => ({
+        id: String(r.id || ""),
+        name: String(r.name || ""),
+        email: String(r.email || ""),
+        active: r.active !== false,
+        createdAt: String(r.created_at || ""),
+      }));
+    }
+  } catch {
+    // ignore
+  }
+  return [];
+}
+
+export async function createReseller(name: string, email: string, password: string): Promise<ResellerAccount | null> {
+  const id = `reseller-${Date.now()}`;
+  const cleanEmail = email.trim().toLowerCase();
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/boxflix_resellers`, {
+      method: "POST",
+      headers: { ...supabaseHeaders(), Prefer: "return=representation" },
+      body: JSON.stringify({
+        id,
+        name: name.trim() || cleanEmail,
+        email: cleanEmail,
+        password,
+        active: true,
+        created_at: new Date().toISOString(),
+      }),
+    });
+    if (res.ok) {
+      const rows = (await res.json()) as Record<string, unknown>[];
+      const r = rows[0];
+      if (r) {
+        return {
+          id: String(r.id || id),
+          name: String(r.name || name),
+          email: String(r.email || cleanEmail),
+          active: r.active !== false,
+          createdAt: String(r.created_at || ""),
+        };
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
+export async function authenticateReseller(email: string, password: string): Promise<ResellerAccount | null> {
+  const cleanEmail = email.trim().toLowerCase();
+  try {
+    const res = await fetch(
+      `${SUPABASE_URL}/rest/v1/boxflix_resellers?email=eq.${encodeURIComponent(cleanEmail)}&password=eq.${encodeURIComponent(password)}&active=eq.true&select=id,name,email,active,created_at`,
+      { headers: supabaseHeaders(), cache: "no-store" }
+    );
+    if (res.ok) {
+      const rows = (await res.json()) as Record<string, unknown>[];
+      const r = rows[0];
+      if (r) {
+        return {
+          id: String(r.id || ""),
+          name: String(r.name || ""),
+          email: String(r.email || ""),
+          active: r.active !== false,
+          createdAt: String(r.created_at || ""),
+        };
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return null;
 }

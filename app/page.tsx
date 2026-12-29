@@ -42,8 +42,19 @@ export default function AdminPanelPage() {
 
   useEffect(() => {
     fetch("/api/auth")
+  const [registerMode, setRegisterMode] = useState(false);
+  const [registerName, setRegisterName] = useState("");
+  const [userRole, setUserRole] = useState<"admin" | "reseller">("admin");
+  const [userName, setUserName] = useState("Administrador");
+
+  useEffect(() => {
+    fetch("/api/auth")
       .then((r) => r.json())
-      .then((d) => setAuthenticated(Boolean(d.authenticated)))
+      .then((d) => {
+        setAuthenticated(Boolean(d.authenticated));
+        if (d.role) setUserRole(d.role);
+        if (d.name) setUserName(d.name);
+      })
       .catch(() => setAuthenticated(false));
   }, []);
 
@@ -53,11 +64,19 @@ export default function AdminPanelPage() {
     const res = await fetch("/api/auth", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username: loginUser, password: loginPass }),
+      body: JSON.stringify({
+        action: registerMode ? "register" : "login",
+        name: registerName,
+        username: loginUser,
+        password: loginPass,
+      }),
     });
     const data = await res.json();
     if (res.ok && data.ok) {
+      if (data.role) setUserRole(data.role);
+      if (data.name) setUserName(data.name);
       setAuthenticated(true);
+      await loadClients();
     } else {
       setLoginError(data.error || "Falha ao entrar.");
     }
@@ -157,10 +176,24 @@ export default function AdminPanelPage() {
         >
           <div className="flex flex-col items-center gap-2 pb-2">
             <img src="/logo-boxflix.png" alt="Box Flix Player" className="h-14 w-auto object-contain" />
-            <p className="text-xs text-zinc-400">Acesso Administrativo</p>
+            <p className="text-xs text-zinc-400">
+              {registerMode ? "Criar Conta de Cliente / Revenda" : "Acesso ao Painel"}
+            </p>
           </div>
+          {registerMode && (
+            <div className="space-y-2">
+              <label className="text-xs text-zinc-400">Seu Nome</label>
+              <input
+                type="text"
+                value={registerName}
+                onChange={(e) => setRegisterName(e.target.value)}
+                className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-red-600"
+                required
+              />
+            </div>
+          )}
           <div className="space-y-2">
-            <label className="text-xs text-zinc-400">Usuário</label>
+            <label className="text-xs text-zinc-400">Usuário / E-mail</label>
             <input
               type="text"
               value={loginUser}
@@ -184,7 +217,17 @@ export default function AdminPanelPage() {
             type="submit"
             className="w-full bg-red-600 hover:bg-red-700 text-white font-semibold py-2.5 rounded-lg text-sm transition"
           >
-            Entrar
+            {registerMode ? "Criar Conta" : "Entrar"}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setRegisterMode(!registerMode);
+              setLoginError(null);
+            }}
+            className="w-full text-xs text-zinc-400 hover:text-white py-1 transition"
+          >
+            {registerMode ? "Já tenho conta — Entrar" : "Não tem conta? Cadastre-se aqui"}
           </button>
         </form>
       </div>
@@ -196,7 +239,9 @@ export default function AdminPanelPage() {
       <div className="max-w-6xl mx-auto mb-6 flex items-center justify-between border-b border-zinc-800 pb-4">
         <div className="flex items-center gap-3">
           <img src="/logo-boxflix.png" alt="Box Flix Player" className="h-10 w-auto object-contain" />
-          <span className="text-xs text-zinc-400">Painel Administrativo</span>
+          <span className="text-xs text-zinc-400">
+            {userRole === "admin" ? "Painel Administrativo" : `Painel — ${userName}`}
+          </span>
         </div>
         <button
           type="button"
