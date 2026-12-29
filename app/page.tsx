@@ -25,7 +25,7 @@ const EMPTY_CLIENT: ClientConfig = {
   logoUrl: "",
   banners: ["", "", ""],
   slideIntervalSeconds: 5,
-  playlistUrl: "http://ryzeenm3u.xyz:80/get.php?username=866414&password=837676&type=m3u_plus&output=mpegts",
+  playlistUrl: "",
   active: true,
 };
 
