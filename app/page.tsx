@@ -39,9 +39,6 @@ export default function AdminPanelPage() {
   const [loginUser, setLoginUser] = useState("");
   const [loginPass, setLoginPass] = useState("");
   const [loginError, setLoginError] = useState<string | null>(null);
-
-  useEffect(() => {
-    fetch("/api/auth")
   const [registerMode, setRegisterMode] = useState(false);
   const [registerName, setRegisterName] = useState("");
   const [userRole, setUserRole] = useState<"admin" | "reseller">("admin");
