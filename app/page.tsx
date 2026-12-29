@@ -84,6 +84,8 @@ export default function AdminPanelPage() {
 
   const handleLogout = async () => {
     await fetch("/api/auth", { method: "DELETE" });
+    setClients([]);
+    setSelected(EMPTY_CLIENT);
     setAuthenticated(false);
   };
 

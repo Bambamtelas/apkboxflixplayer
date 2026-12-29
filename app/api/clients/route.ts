@@ -10,8 +10,11 @@ import {
 
 export async function GET(req: NextRequest) {
   const session = getSessionFromRequest(req);
+  if (!session) {
+    return NextResponse.json([]);
+  }
   const clients = await getAllClients();
-  if (session?.role === "reseller") {
+  if (session.role === "reseller") {
     return NextResponse.json(clients.filter((c) => c.ownerId === session.userId));
   }
   return NextResponse.json(clients);
