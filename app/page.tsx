@@ -43,6 +43,14 @@ export default function AdminPanelPage() {
   const [registerName, setRegisterName] = useState("");
   const [userRole, setUserRole] = useState<"admin" | "reseller">("admin");
   const [userName, setUserName] = useState("Administrador");
+  const [showResellers, setShowResellers] = useState(false);
+  const [resellers, setResellers] = useState<{ id: string; name: string; email: string; active: boolean }[]>([]);
+  const [editingReseller, setEditingReseller] = useState<{ id: string; name: string; email: string; password: string } | null>(null);
+
+  const loadResellers = async () => {
+    const res = await fetch("/api/resellers", { cache: "no-store" });
+    if (res.ok) setResellers(await res.json());
+  };
 
   useEffect(() => {
     fetch("/api/auth")
@@ -242,13 +250,27 @@ export default function AdminPanelPage() {
             {userRole === "admin" ? "Painel Administrativo" : `Painel — ${userName}`}
           </span>
         </div>
-        <button
-          type="button"
-          onClick={handleLogout}
-          className="text-xs text-zinc-400 hover:text-white border border-zinc-800 px-3 py-1.5 rounded-lg"
-        >
-          Sair
-        </button>
+        <div className="flex items-center gap-2">
+          {userRole === "admin" && (
+            <button
+              type="button"
+              onClick={() => {
+                setShowResellers(true);
+                loadResellers();
+              }}
+              className="text-xs text-zinc-200 hover:text-white bg-zinc-800 border border-zinc-700 px-3 py-1.5 rounded-lg"
+            >
+              Cadastros
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="text-xs text-zinc-400 hover:text-white border border-zinc-800 px-3 py-1.5 rounded-lg"
+          >
+            Sair
+          </button>
+        </div>
       </div>
       <div className="max-w-6xl mx-auto space-y-6">
         <header className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-800 pb-4">
@@ -544,6 +566,123 @@ export default function AdminPanelPage() {
           </main>
         </div>
       </div>
+      {showResellers && userRole === "admin" && (
+        <div className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50">
+          <div className="w-full max-w-2xl bg-zinc-900 border border-zinc-800 rounded-2xl p-6 space-y-4 max-h-[85vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
+              <h2 className="text-lg font-bold text-white">Cadastros no Painel ({resellers.length})</h2>
+              <button
+                type="button"
+                onClick={() => { setShowResellers(false); setEditingReseller(null); }}
+                className="text-xs text-zinc-400 hover:text-white border border-zinc-700 px-3 py-1 rounded-lg"
+              >
+                Fechar
+              </button>
+            </div>
+            {editingReseller && (
+              <div className="bg-zinc-950 border border-zinc-800 rounded-xl p-4 space-y-3">
+                <p className="text-xs font-semibold text-zinc-300">Editar Cadastro</p>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+                  <input
+                    type="text"
+                    placeholder="Nome"
+                    value={editingReseller.name}
+                    onChange={(e) => setEditingReseller({ ...editingReseller, name: e.target.value })}
+                    className="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-xs text-white"
+                  />
+                  <input
+                    type="email"
+                    placeholder="E-mail"
+                    value={editingReseller.email}
+                    onChange={(e) => setEditingReseller({ ...editingReseller, email: e.target.value })}
+                    className="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-xs text-white"
+                  />
+                  <input
+                    type="password"
+                    placeholder="Nova senha (opcional)"
+                    value={editingReseller.password}
+                    onChange={(e) => setEditingReseller({ ...editingReseller, password: e.target.value })}
+                    className="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-xs text-white"
+                  />
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await fetch("/api/resellers", {
+                        method: "PATCH",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(editingReseller),
+                      });
+                      setEditingReseller(null);
+                      loadResellers();
+                    }}
+                    className="bg-red-600 hover:bg-red-700 text-white text-xs font-semibold px-4 py-1.5 rounded-lg"
+                  >
+                    Salvar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEditingReseller(null)}
+                    className="text-xs text-zinc-400 hover:text-white px-3 py-1.5"
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              </div>
+            )}
+            <div className="space-y-2">
+              {resellers.length === 0 ? (
+                <p className="text-sm text-zinc-400">Nenhum cadastro encontrado.</p>
+              ) : (
+                resellers.map((r) => (
+                  <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 bg-zinc-950 border border-zinc-800 rounded-xl p-3">
+                    <div>
+                      <p className="text-sm font-semibold text-white">
+                        {r.name} {!r.active && <span className="text-xs text-red-400">(Bloqueado)</span>}
+                      </p>
+                      <p className="text-xs text-zinc-400">{r.email}</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setEditingReseller({ id: r.id, name: r.name, email: r.email, password: "" })}
+                        className="text-xs bg-zinc-800 hover:bg-zinc-700 text-zinc-200 px-2.5 py-1 rounded-lg"
+                      >
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await fetch("/api/resellers", {
+                            method: "PATCH",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ id: r.id, active: !r.active }),
+                          });
+                          loadResellers();
+                        }}
+                        className="text-xs bg-amber-600/20 hover:bg-amber-600/30 text-amber-400 px-2.5 py-1 rounded-lg"
+                      >
+                        {r.active ? "Bloquear" : "Desbloquear"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await fetch(`/api/resellers?id=${encodeURIComponent(r.id)}`, { method: "DELETE" });
+                          loadResellers();
+                        }}
+                        className="text-xs bg-red-600/20 hover:bg-red-600/30 text-red-400 px-2.5 py-1 rounded-lg"
+                      >
+                        Deletar
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
