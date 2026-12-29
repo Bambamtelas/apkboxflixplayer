@@ -224,17 +224,7 @@ export default function AdminPanelPage() {
             type="submit"
             className="w-full bg-red-600 hover:bg-red-700 text-white font-semibold py-2.5 rounded-lg text-sm transition"
           >
-            {registerMode ? "Criar Conta" : "Entrar"}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setRegisterMode(!registerMode);
-              setLoginError(null);
-            }}
-            className="w-full text-xs text-zinc-400 hover:text-white py-1 transition"
-          >
-            {registerMode ? "Já tenho conta — Entrar" : "Não tem conta? Cadastre-se aqui"}
+            Entrar
           </button>
         </form>
       </div>
@@ -578,6 +568,54 @@ export default function AdminPanelPage() {
               >
                 Fechar
               </button>
+            </div>
+            <div className="bg-zinc-950 border border-zinc-800 rounded-xl p-4 space-y-3">
+              <p className="text-xs font-semibold text-zinc-300">Novo Cadastro</p>
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
+                <input
+                  type="text"
+                  placeholder="Nome"
+                  value={registerName}
+                  onChange={(e) => setRegisterName(e.target.value)}
+                  className="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-xs text-white"
+                />
+                <input
+                  type="email"
+                  placeholder="E-mail"
+                  id="new-reseller-email"
+                  className="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-xs text-white"
+                />
+                <input
+                  type="password"
+                  placeholder="Senha"
+                  id="new-reseller-pass"
+                  className="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-xs text-white"
+                />
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const emailEl = document.getElementById("new-reseller-email") as HTMLInputElement | null;
+                    const passEl = document.getElementById("new-reseller-pass") as HTMLInputElement | null;
+                    const email = emailEl?.value || "";
+                    const password = passEl?.value || "";
+                    if (!email || !password) return;
+                    const res = await fetch("/api/resellers", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ name: registerName || email, email, password }),
+                    });
+                    if (res.ok) {
+                      setRegisterName("");
+                      if (emailEl) emailEl.value = "";
+                      if (passEl) passEl.value = "";
+                      loadResellers();
+                    }
+                  }}
+                  className="bg-red-600 hover:bg-red-700 text-white text-xs font-semibold px-4 py-2 rounded-lg"
+                >
+                  Cadastrar
+                </button>
+              </div>
             </div>
             {editingReseller && (
               <div className="bg-zinc-950 border border-zinc-800 rounded-xl p-4 space-y-3">

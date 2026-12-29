@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionFromRequest } from "@/app/api/auth/route";
-import { getAllResellers } from "@/lib/store";
+import { getAllResellers, createReseller } from "@/lib/store";
 
 const SUPABASE_URL =
   process.env.NEXT_PUBLIC_SUPABASE_URL || "https://gjgbzyuzapeyukaxiwak.supabase.co";
@@ -24,6 +24,26 @@ export async function GET(req: NextRequest) {
   }
   const list = await getAllResellers();
   return NextResponse.json(list);
+}
+
+export async function POST(req: NextRequest) {
+  const session = getSessionFromRequest(req);
+  if (session?.role !== "admin") {
+    return NextResponse.json({ error: "Acesso negado" }, { status: 403 });
+  }
+  try {
+    const { name, email, password } = await req.json();
+    if (!email || !password) {
+      return NextResponse.json({ error: "E-mail e senha são obrigatórios" }, { status: 400 });
+    }
+    const created = await createReseller(String(name || email), String(email), String(password));
+    if (!created) {
+      return NextResponse.json({ error: "Erro ao criar cadastro (e-mail já existe?)" }, { status: 400 });
+    }
+    return NextResponse.json(created);
+  } catch {
+    return NextResponse.json({ error: "Requisição inválida" }, { status: 400 });
+  }
 }
 
 export async function PATCH(req: NextRequest) {
