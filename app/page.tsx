@@ -407,21 +407,9 @@ export default function AdminPanelPage() {
                 <input
                   value={selected.logoUrl}
                   onChange={(e) => setSelected({ ...selected, logoUrl: e.target.value })}
-                  placeholder="URL da logo PNG ou envie abaixo"
+                  placeholder="Cole a URL direta da logo PNG"
                   className="flex-1 min-w-[220px] px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-sm"
                 />
-                <label className="px-3 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-medium cursor-pointer">
-                  Enviar PNG
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      if (f) handleUpload(f, (url) => setSelected({ ...selected, logoUrl: url }));
-                    }}
-                  />
-                </label>
                 {selected.logoUrl && (
                   <button
                     type="button"
@@ -477,24 +465,6 @@ export default function AdminPanelPage() {
                       placeholder={`URL do Banner ${idx + 1}`}
                       className="flex-1 min-w-[200px] px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-sm"
                     />
-                    <label className="px-3 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-medium cursor-pointer">
-                      Enviar Imagem
-                      <input
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={(e) => {
-                          const f = e.target.files?.[0];
-                          if (f) {
-                            handleUpload(f, (url) => {
-                              const next = [...selected.banners] as [string, string, string];
-                              next[idx] = url;
-                              setSelected({ ...selected, banners: next });
-                            });
-                          }
-                        }}
-                      />
-                    </label>
                   </div>
                 </div>
               ))}
