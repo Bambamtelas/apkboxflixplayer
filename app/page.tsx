@@ -156,11 +156,10 @@ export default function AdminPanelPage() {
   };
 
   const addMac = () => {
+    if (selected.macs.length >= 1) return;
     const clean = macInput.trim().toUpperCase().replace(/-/g, ":");
     if (!clean) return;
-    if (!selected.macs.includes(clean)) {
-      setSelected({ ...selected, macs: [...selected.macs, clean] });
-    }
+    setSelected({ ...selected, macs: [clean] });
     setMacInput("");
   };
 
@@ -357,26 +356,28 @@ export default function AdminPanelPage() {
             {/* MACs */}
             <div className="space-y-2">
               <label className="block text-xs text-zinc-400">
-                MACs dos Dispositivos (TV / TV Box / Celular)
+                MAC do Dispositivo (TV / TV Box / Celular) — Apenas 1 MAC por cadastro
               </label>
               <div className="flex gap-2">
                 <input
                   value={macInput}
                   onChange={(e) => setMacInput(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && addMac()}
-                  placeholder="AA:BB:CC:DD:EE:FF"
-                  className="flex-1 px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-sm font-mono"
+                  disabled={selected.macs.length >= 1}
+                  placeholder={selected.macs.length >= 1 ? "Remova o MAC atual para adicionar outro" : "AA:BB:CC:DD:EE:FF"}
+                  className="flex-1 px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-sm font-mono disabled:opacity-50"
                 />
                 <button
                   type="button"
                   onClick={addMac}
-                  className="px-4 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-sm font-medium"
+                  disabled={selected.macs.length >= 1}
+                  className="px-4 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   Adicionar MAC
                 </button>
               </div>
               <div className="flex flex-wrap gap-2 pt-1">
-                {selected.macs.map((mac) => (
+                {selected.macs.slice(0, 1).map((mac) => (
                   <span
                     key={mac}
                     className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-800 text-xs font-mono"
@@ -392,6 +393,90 @@ export default function AdminPanelPage() {
                   </span>
                 ))}
               </div>
+            </div>
+
+            {/* Nome da Lista + URL da Lista M3U / IPTV */}
+            <div className="border-t border-zinc-800 pt-4 space-y-3">
+              <div>
+                <label className="block text-xs font-semibold text-zinc-400 mb-1">
+                  Nome da Lista
+                </label>
+                <input
+                  value={(selected as { playlistName?: string }).playlistName || ""}
+                  onChange={(e) =>
+                    setSelected({ ...selected, playlistName: e.target.value } as ClientConfig)
+                  }
+                  maxLength={30}
+                  placeholder="Ex: Minha Lista"
+                  className="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-sm"
+                />
+              </div>
+              <div className="flex items-center justify-between">
+                <h3 className="font-semibold text-sm">Lista de Canais / M3U (URL Principal)</h3>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSelected({
+                      ...selected,
+                      extraPlaylists: [...(selected.extraPlaylists || []), ""],
+                    })
+                  }
+                  className="text-xs bg-zinc-800 hover:bg-zinc-700 text-zinc-200 px-3 py-1 rounded-lg"
+                >
+                  + Adicionar outra lista
+                </button>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  value={selected.playlistUrl || ""}
+                  onChange={(e) => setSelected({ ...selected, playlistUrl: e.target.value })}
+                  placeholder="http://servidor:80/get.php?username=...&password=...&type=m3u_plus&output=mpegts"
+                  className="flex-1 min-w-[200px] px-3 py-2 rounded-lg bg-zinc-950 border border-emerald-700/60 text-sm font-mono"
+                />
+                <span className="text-xs bg-emerald-900/60 text-emerald-300 border border-emerald-700/60 px-3 py-2 rounded-lg font-medium shrink-0">
+                  Lista Principal
+                </span>
+              </div>
+              {(selected.extraPlaylists || []).map((extraUrl, idx) => (
+                <div key={idx} className="flex flex-wrap items-center gap-2">
+                  <input
+                    value={extraUrl}
+                    onChange={(e) => {
+                      const next = [...(selected.extraPlaylists || [])];
+                      next[idx] = e.target.value;
+                      setSelected({ ...selected, extraPlaylists: next });
+                    }}
+                    placeholder={`Lista Extra ${idx + 2} (M3U URL)`}
+                    className="flex-1 min-w-[200px] px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-sm font-mono"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = [...(selected.extraPlaylists || [])];
+                      const oldMain = selected.playlistUrl;
+                      next[idx] = oldMain;
+                      setSelected({
+                        ...selected,
+                        playlistUrl: extraUrl,
+                        extraPlaylists: next.filter(Boolean),
+                      });
+                    }}
+                    className="text-xs bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-400 px-2.5 py-2 rounded-lg"
+                  >
+                    Tornar Principal
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = (selected.extraPlaylists || []).filter((_, i) => i !== idx);
+                      setSelected({ ...selected, extraPlaylists: next });
+                    }}
+                    className="text-xs bg-red-600/20 hover:bg-red-600/30 text-red-400 px-2.5 py-2 rounded-lg"
+                  >
+                    Remover
+                  </button>
+                </div>
+              ))}
             </div>
 
             {/* Logomarca */}
@@ -496,75 +581,6 @@ export default function AdminPanelPage() {
               />
             </div>
 
-            {/* URL da Lista M3U / IPTV */}
-            <div className="border-t border-zinc-800 pt-4 space-y-2">
-              <div className="flex items-center justify-between">
-                <h3 className="font-semibold text-sm">Lista de Canais / M3U (URL Principal)</h3>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setSelected({
-                      ...selected,
-                      extraPlaylists: [...(selected.extraPlaylists || []), ""],
-                    })
-                  }
-                  className="text-xs bg-zinc-800 hover:bg-zinc-700 text-zinc-200 px-3 py-1 rounded-lg"
-                >
-                  + Adicionar outra lista
-                </button>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <input
-                  value={selected.playlistUrl || ""}
-                  onChange={(e) => setSelected({ ...selected, playlistUrl: e.target.value })}
-                  placeholder="http://servidor:80/get.php?username=...&password=...&type=m3u_plus&output=mpegts"
-                  className="flex-1 min-w-[200px] px-3 py-2 rounded-lg bg-zinc-950 border border-emerald-700/60 text-sm font-mono"
-                />
-                <span className="text-xs bg-emerald-900/60 text-emerald-300 border border-emerald-700/60 px-3 py-2 rounded-lg font-medium shrink-0">
-                  Lista Principal
-                </span>
-              </div>
-              {(selected.extraPlaylists || []).map((extraUrl, idx) => (
-                <div key={idx} className="flex flex-wrap items-center gap-2">
-                  <input
-                    value={extraUrl}
-                    onChange={(e) => {
-                      const next = [...(selected.extraPlaylists || [])];
-                      next[idx] = e.target.value;
-                      setSelected({ ...selected, extraPlaylists: next });
-                    }}
-                    placeholder={`Lista Extra ${idx + 2} (M3U URL)`}
-                    className="flex-1 min-w-[200px] px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-sm font-mono"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const next = [...(selected.extraPlaylists || [])];
-                      const oldMain = selected.playlistUrl;
-                      next[idx] = oldMain;
-                      setSelected({
-                        ...selected,
-                        playlistUrl: extraUrl,
-                        extraPlaylists: next.filter(Boolean),
-                      });
-                    }}
-                    className="text-xs bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-400 px-2.5 py-2 rounded-lg"
-                  >
-                    Tornar Principal
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const next = (selected.extraPlaylists || []).filter((_, i) => i !== idx);
-                      setSelected({ ...selected, extraPlaylists: next });
-                    }}
-                    className="text-xs bg-red-600/20 hover:bg-red-600/30 text-red-400 px-2.5 py-2 rounded-lg"
-                  >
-                    Remover
-                  </button>
-                </div>
-              ))}
-            </div>
 
             <div className="flex flex-wrap items-center justify-between gap-4 border-t border-zinc-800 pt-4">
               <div className="text-xs text-zinc-400">
