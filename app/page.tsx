@@ -12,6 +12,7 @@ interface ClientConfig {
   banners: [string, string, string];
   slideIntervalSeconds: number;
   playlistUrl: string;
+  extraPlaylists?: string[];
   active: boolean;
   updatedAt?: string;
 }
@@ -26,6 +27,7 @@ const EMPTY_CLIENT: ClientConfig = {
   banners: ["", "", ""],
   slideIntervalSeconds: 5,
   playlistUrl: "",
+  extraPlaylists: [],
   active: true,
 };
 
@@ -496,13 +498,67 @@ export default function AdminPanelPage() {
 
             {/* URL da Lista M3U / IPTV */}
             <div className="border-t border-zinc-800 pt-4 space-y-2">
-              <h3 className="font-semibold text-sm">Lista de Canais / M3U (URL)</h3>
+              <div className="flex items-center justify-between">
+                <h3 className="font-semibold text-sm">Lista de Canais / M3U (URL Principal)</h3>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSelected({
+                      ...selected,
+                      extraPlaylists: [...(selected.extraPlaylists || []), ""],
+                    })
+                  }
+                  className="text-xs bg-zinc-800 hover:bg-zinc-700 text-zinc-200 px-3 py-1 rounded-lg"
+                >
+                  + Adicionar outra lista
+                </button>
+              </div>
               <input
                 value={selected.playlistUrl || ""}
                 onChange={(e) => setSelected({ ...selected, playlistUrl: e.target.value })}
                 placeholder="http://servidor:80/get.php?username=...&password=...&type=m3u_plus&output=mpegts"
                 className="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-sm font-mono"
               />
+              {(selected.extraPlaylists || []).map((extraUrl, idx) => (
+                <div key={idx} className="flex flex-wrap items-center gap-2">
+                  <input
+                    value={extraUrl}
+                    onChange={(e) => {
+                      const next = [...(selected.extraPlaylists || [])];
+                      next[idx] = e.target.value;
+                      setSelected({ ...selected, extraPlaylists: next });
+                    }}
+                    placeholder={`Lista Extra ${idx + 2} (M3U URL)`}
+                    className="flex-1 min-w-[200px] px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-sm font-mono"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = [...(selected.extraPlaylists || [])];
+                      const oldMain = selected.playlistUrl;
+                      next[idx] = oldMain;
+                      setSelected({
+                        ...selected,
+                        playlistUrl: extraUrl,
+                        extraPlaylists: next.filter(Boolean),
+                      });
+                    }}
+                    className="text-xs bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-400 px-2.5 py-2 rounded-lg"
+                  >
+                    Tornar Principal
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = (selected.extraPlaylists || []).filter((_, i) => i !== idx);
+                      setSelected({ ...selected, extraPlaylists: next });
+                    }}
+                    className="text-xs bg-red-600/20 hover:bg-red-600/30 text-red-400 px-2.5 py-2 rounded-lg"
+                  >
+                    Remover
+                  </button>
+                </div>
+              ))}
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-4 border-t border-zinc-800 pt-4">

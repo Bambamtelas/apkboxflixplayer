@@ -11,6 +11,7 @@ export interface ClientConfig {
   banners: [string, string, string];
   slideIntervalSeconds: number;
   playlistUrl: string;
+  extraPlaylists?: string[];
   backgroundUrl?: string;
   ownerId?: string;
   active: boolean;
@@ -68,6 +69,7 @@ function mapRowToClient(row: Record<string, unknown>): ClientConfig {
     ],
     slideIntervalSeconds: Number(row.slide_interval_seconds) || 5,
     playlistUrl: String(row.playlist_url || ""),
+    extraPlaylists: Array.isArray(row.extra_playlists) ? row.extra_playlists.map(String) : [],
     backgroundUrl: String(row.background_url || ""),
     ownerId: String(row.owner_id || ""),
     active: row.active !== false,
@@ -120,6 +122,7 @@ export async function upsertClient(client: ClientConfig): Promise<ClientConfig> 
     banners: client.banners,
     slide_interval_seconds: client.slideIntervalSeconds,
     playlist_url: client.playlistUrl,
+    extra_playlists: client.extraPlaylists || [],
     background_url: client.backgroundUrl || "",
     owner_id: client.ownerId || "",
     active: client.active,
@@ -140,8 +143,8 @@ export async function upsertClient(client: ClientConfig): Promise<ClientConfig> 
     let res = await postToSupabase(payload);
     if (!res.ok && res.status === 400) {
       const errText = await res.text();
-      if (errText.includes("background_url") || errText.includes("owner_id")) {
-        const { background_url: _b, owner_id: _o, ...fallbackPayload } = payload;
+      if (errText.includes("background_url") || errText.includes("owner_id") || errText.includes("extra_playlists")) {
+        const { background_url: _b, owner_id: _o, extra_playlists: _e, ...fallbackPayload } = payload;
         res = await postToSupabase(fallbackPayload);
       }
     }

@@ -43,6 +43,9 @@ export async function POST(req: NextRequest) {
       ],
       slideIntervalSeconds: Math.max(1, Number(body.slideIntervalSeconds) || 5),
       playlistUrl: String(body.playlistUrl || "").trim(),
+      extraPlaylists: Array.isArray(body.extraPlaylists)
+        ? body.extraPlaylists.map((u: string) => String(u || "").trim()).filter(Boolean)
+        : [],
       backgroundUrl: String(body.backgroundUrl || "").trim(),
       ownerId: session?.role === "reseller" ? session.userId : String(body.ownerId || ""),
       active: body.active !== false,
