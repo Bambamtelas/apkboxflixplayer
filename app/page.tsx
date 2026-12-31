@@ -274,7 +274,16 @@ export default function AdminPanelPage() {
           </div>
           <button
             onClick={() => {
-              setSelected({ ...EMPTY_CLIENT, id: "" });
+              const template = clients[0];
+              setSelected({
+                ...EMPTY_CLIENT,
+                id: "",
+                showLogo: template ? template.showLogo : true,
+                logoUrl: template?.logoUrl || "",
+                banners: template?.banners ? [...template.banners] as [string, string, string] : ["", "", ""],
+                slideIntervalSeconds: template?.slideIntervalSeconds || 5,
+                playlistUrl: "",
+              });
               setMessage(null);
             }}
             className="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white font-semibold text-sm transition"
