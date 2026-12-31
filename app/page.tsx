@@ -513,12 +513,17 @@ export default function AdminPanelPage() {
                   + Adicionar outra lista
                 </button>
               </div>
-              <input
-                value={selected.playlistUrl || ""}
-                onChange={(e) => setSelected({ ...selected, playlistUrl: e.target.value })}
-                placeholder="http://servidor:80/get.php?username=...&password=...&type=m3u_plus&output=mpegts"
-                className="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-sm font-mono"
-              />
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  value={selected.playlistUrl || ""}
+                  onChange={(e) => setSelected({ ...selected, playlistUrl: e.target.value })}
+                  placeholder="http://servidor:80/get.php?username=...&password=...&type=m3u_plus&output=mpegts"
+                  className="flex-1 min-w-[200px] px-3 py-2 rounded-lg bg-zinc-950 border border-emerald-700/60 text-sm font-mono"
+                />
+                <span className="text-xs bg-emerald-900/60 text-emerald-300 border border-emerald-700/60 px-3 py-2 rounded-lg font-medium shrink-0">
+                  Lista Principal
+                </span>
+              </div>
               {(selected.extraPlaylists || []).map((extraUrl, idx) => (
                 <div key={idx} className="flex flex-wrap items-center gap-2">
                   <input
