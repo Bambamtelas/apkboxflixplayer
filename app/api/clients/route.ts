@@ -17,7 +17,7 @@ export async function GET(req: NextRequest) {
   if (session.role === "reseller") {
     return NextResponse.json(clients.filter((c) => c.ownerId === session.userId));
   }
-  return NextResponse.json(clients);
+  return NextResponse.json(clients.filter((c) => !c.ownerId || c.ownerId === "admin"));
 }
 
 export async function POST(req: NextRequest) {
