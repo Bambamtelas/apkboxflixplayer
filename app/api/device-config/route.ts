@@ -22,6 +22,8 @@ export async function GET(req: NextRequest) {
       banners: ["", "", ""],
       slideIntervalSeconds: 5,
       playlistUrl: "",
+      playlistName: "",
+      extraPlaylists: [],
       backgroundUrl: "",
     });
   }
@@ -36,6 +38,8 @@ export async function GET(req: NextRequest) {
     banners: client.banners.map((b) => resolveUrl(origin, b)),
     slideIntervalSeconds: client.slideIntervalSeconds,
     playlistUrl: client.playlistUrl || "",
+    playlistName: client.playlistName || "",
+    extraPlaylists: client.extraPlaylists || [],
     backgroundUrl: resolveUrl(origin, (client as { backgroundUrl?: string }).backgroundUrl || ""),
   });
 }

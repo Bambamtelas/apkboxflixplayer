@@ -11,6 +11,7 @@ export interface ClientConfig {
   banners: [string, string, string];
   slideIntervalSeconds: number;
   playlistUrl: string;
+  playlistName?: string;
   extraPlaylists?: string[];
   backgroundUrl?: string;
   ownerId?: string;
