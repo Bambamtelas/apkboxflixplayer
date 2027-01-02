@@ -43,8 +43,12 @@ export async function POST(req: NextRequest) {
       ],
       slideIntervalSeconds: Math.max(1, Number(body.slideIntervalSeconds) || 5),
       playlistUrl: String(body.playlistUrl || "").trim(),
+      playlistName: String(body.playlistName || "").trim(),
       extraPlaylists: Array.isArray(body.extraPlaylists)
         ? body.extraPlaylists.map((u: string) => String(u || "").trim()).filter(Boolean)
+        : [],
+      extraPlaylistNames: Array.isArray(body.extraPlaylistNames)
+        ? body.extraPlaylistNames.map((n: string) => String(n || "").trim())
         : [],
       backgroundUrl: String(body.backgroundUrl || "").trim(),
       ownerId: session?.role === "reseller" ? session.userId : String(body.ownerId || ""),

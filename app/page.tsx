@@ -419,7 +419,8 @@ export default function AdminPanelPage() {
                     setSelected({
                       ...selected,
                       extraPlaylists: [...(selected.extraPlaylists || []), ""],
-                    })
+                      extraPlaylistNames: [...((selected as { extraPlaylistNames?: string[] }).extraPlaylistNames || []), ""],
+                    } as ClientConfig)
                   }
                   className="text-xs bg-zinc-800 hover:bg-zinc-700 text-zinc-200 px-3 py-1 rounded-lg"
                 >
@@ -437,8 +438,23 @@ export default function AdminPanelPage() {
                   Lista Principal
                 </span>
               </div>
-              {(selected.extraPlaylists || []).map((extraUrl, idx) => (
+              {(selected.extraPlaylists || []).map((extraUrl, idx) => {
+                const extraNames = (selected as { extraPlaylistNames?: string[] }).extraPlaylistNames || [];
+                const extraName = extraNames[idx] || "";
+                return (
                 <div key={idx} className="flex flex-wrap items-center gap-2">
+                  <input
+                    value={extraName}
+                    onChange={(e) => {
+                      const nextNames = [...extraNames];
+                      while (nextNames.length <= idx) nextNames.push("");
+                      nextNames[idx] = e.target.value;
+                      setSelected({ ...selected, extraPlaylistNames: nextNames } as ClientConfig);
+                    }}
+                    maxLength={30}
+                    placeholder={`Nome da Lista ${idx + 2}`}
+                    className="w-40 px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-sm"
+                  />
                   <input
                     value={extraUrl}
                     onChange={(e) => {
@@ -453,13 +469,19 @@ export default function AdminPanelPage() {
                     type="button"
                     onClick={() => {
                       const next = [...(selected.extraPlaylists || [])];
+                      const nextNames = [...extraNames];
+                      while (nextNames.length < next.length) nextNames.push("");
                       const oldMain = selected.playlistUrl;
+                      const oldMainName = (selected as { playlistName?: string }).playlistName || "";
                       next[idx] = oldMain;
+                      nextNames[idx] = oldMainName;
                       setSelected({
                         ...selected,
                         playlistUrl: extraUrl,
+                        playlistName: extraName,
                         extraPlaylists: next.filter(Boolean),
-                      });
+                        extraPlaylistNames: nextNames.filter((_, i) => Boolean(next[i])),
+                      } as ClientConfig);
                     }}
                     className="text-xs bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-400 px-2.5 py-2 rounded-lg"
                   >
@@ -469,14 +491,16 @@ export default function AdminPanelPage() {
                     type="button"
                     onClick={() => {
                       const next = (selected.extraPlaylists || []).filter((_, i) => i !== idx);
-                      setSelected({ ...selected, extraPlaylists: next });
+                      const nextNames = extraNames.filter((_, i) => i !== idx);
+                      setSelected({ ...selected, extraPlaylists: next, extraPlaylistNames: nextNames } as ClientConfig);
                     }}
                     className="text-xs bg-red-600/20 hover:bg-red-600/30 text-red-400 px-2.5 py-2 rounded-lg"
                   >
                     Remover
                   </button>
                 </div>
-              ))}
+                );
+              })}
             </div>
 
             {/* Logomarca */}

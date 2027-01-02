@@ -13,6 +13,7 @@ export interface ClientConfig {
   playlistUrl: string;
   playlistName?: string;
   extraPlaylists?: string[];
+  extraPlaylistNames?: string[];
   backgroundUrl?: string;
   ownerId?: string;
   active: boolean;
@@ -70,7 +71,27 @@ function mapRowToClient(row: Record<string, unknown>): ClientConfig {
     ],
     slideIntervalSeconds: Number(row.slide_interval_seconds) || 5,
     playlistUrl: String(row.playlist_url || ""),
-    extraPlaylists: Array.isArray(row.extra_playlists) ? row.extra_playlists.map(String) : [],
+    ...((): { playlistName: string; extraPlaylists: string[]; extraPlaylistNames: string[] } => {
+      const raw = Array.isArray(row.extra_playlists) ? row.extra_playlists : [];
+      let mainName = "";
+      const urls: string[] = [];
+      const names: string[] = [];
+      for (const item of raw) {
+        if (item && typeof item === "object") {
+          const obj = item as Record<string, unknown>;
+          if (typeof obj.__mainName === "string") {
+            mainName = obj.__mainName;
+          } else if (typeof obj.url === "string") {
+            urls.push(obj.url);
+            names.push(typeof obj.name === "string" ? obj.name : "");
+          }
+        } else if (typeof item === "string" && item.trim()) {
+          urls.push(item);
+          names.push("");
+        }
+      }
+      return { playlistName: mainName, extraPlaylists: urls, extraPlaylistNames: names };
+    })(),
     backgroundUrl: String(row.background_url || ""),
     ownerId: String(row.owner_id || ""),
     active: row.active !== false,
@@ -123,7 +144,13 @@ export async function upsertClient(client: ClientConfig): Promise<ClientConfig> 
     banners: client.banners,
     slide_interval_seconds: client.slideIntervalSeconds,
     playlist_url: client.playlistUrl,
-    extra_playlists: client.extraPlaylists || [],
+    extra_playlists: [
+      ...(client.playlistName ? [{ __mainName: client.playlistName }] : []),
+      ...(client.extraPlaylists || []).map((url, idx) => ({
+        name: client.extraPlaylistNames?.[idx] || "",
+        url,
+      })),
+    ],
     background_url: client.backgroundUrl || "",
     owner_id: client.ownerId || "",
     active: client.active,

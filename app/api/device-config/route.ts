@@ -24,6 +24,7 @@ export async function GET(req: NextRequest) {
       playlistUrl: "",
       playlistName: "",
       extraPlaylists: [],
+      extraPlaylistNames: [],
       backgroundUrl: "",
     });
   }
@@ -40,6 +41,7 @@ export async function GET(req: NextRequest) {
     playlistUrl: client.playlistUrl || "",
     playlistName: client.playlistName || "",
     extraPlaylists: client.extraPlaylists || [],
+    extraPlaylistNames: client.extraPlaylistNames || [],
     backgroundUrl: resolveUrl(origin, (client as { backgroundUrl?: string }).backgroundUrl || ""),
   });
 }
